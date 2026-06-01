@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Half Marathon Tracker</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a1a;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            color: white;
+            padding: 28px 20px 24px;
+            text-align: center;
+        }
+
+        header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.5px; }
+        header .subtitle { color: rgba(255,255,255,0.6); font-size: 0.875rem; margin-top: 4px; }
+
+        .progress-wrap {
+            margin: 18px auto 0;
+            max-width: 500px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 8px;
+        }
+
+        .progress-track {
+            background: rgba(255,255,255,0.15);
+            border-radius: 99px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #34d399, #10b981);
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        main {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        .week-card {
+            background: white;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+
+        .week-header {
+            padding: 12px 18px;
+            background: #f8fafc;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .week-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .week-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .week-dots { display: flex; gap: 5px; }
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            transition: background 0.3s;
+        }
+        .dot.done { background: #10b981; }
+
+        .badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 99px;
+            letter-spacing: 0.02em;
+        }
+        .badge-recovery { background: #fef3c7; color: #92400e; }
+        .badge-taper    { background: #dbeafe; color: #1e40af; }
+        .badge-race     { background: #fce7f3; color: #9d174d; }
+
+        .run-item {
+            display: flex;
+            align-items: center;
+            padding: 13px 18px;
+            border-bottom: 1px solid #f5f5f5;
+            gap: 13px;
+            transition: background 0.2s;
+        }
+        .run-item:last-child { border-bottom: none; }
+        .run-item.done-row { background: #f0fdf8; }
+
+        .check-btn {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .check-btn:hover { border-color: #10b981; }
+        .check-btn.done { background: #10b981; border-color: #10b981; }
+        .check-btn svg { display: none; }
+        .check-btn.done svg { display: block; }
+
+        .run-info { flex: 1; min-width: 0; }
+
+        .run-type {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 1px;
+        }
+        .type-easy    { color: #10b981; }
+        .type-pace    { color: #3b82f6; }
+        .type-long    { color: #8b5cf6; }
+        .type-race    { color: #ef4444; }
+
+        .run-distance {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .run-log {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-top: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .chip {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-weight: 500;
+        }
+        .chip.pace { background: #e3f2fd; color: #1565c0; }
+        .chip.date { background: #f3f4f6; color: #374151; }
+
+        .log-btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .log-btn:hover { background: #1e3a5f; }
+
+        .edit-btn {
+            background: none;
+            border: 1.5px solid #e2e8f0;
+            color: #64748b;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .edit-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+        /* Modal */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.55);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(2px);
+        }
+        .overlay.open { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 18px;
+            padding: 28px 26px 24px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.22);
+            animation: popIn 0.18s ease;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.93); opacity: 0; }
+            to   { transform: scale(1);    opacity: 1; }
+        }
+
+        .modal-head { margin-bottom: 20px; }
+        .modal-head h3 { font-size: 1.15rem; font-weight: 700; }
+        .modal-head p  { font-size: 0.82rem; color: #64748b; margin-top: 3px; }
+
+        .field { margin-bottom: 15px; }
+        .field label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        .field input {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 9px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.15s;
+            color: #1a1a1a;
+        }
+        .field input:focus { border-color: #0f172a; }
+        .field .hint { font-size: 0.73rem; color: #9ca3af; margin-top: 4px; }
+
+        .modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+        .btn-save {
+            flex: 1;
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 13px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-save:hover { background: #1e3a5f; }
+        .btn-cancel {
+            flex: 1;
+            background: #f1f5f9;
+            color: #475569;
+            border: none;
+            padding: 13px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-cancel:hover { background: #e2e8f0; }
+
+        @media (max-width: 480px) {
+            .run-item { padding: 12px 14px; }
+            .week-header { padding: 10px 14px; }
+            header h1 { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Half Marathon Tracker</h1>
+    <p class="subtitle">14-week training plan &nbsp;·&nbsp; 21.1k Race Day</p>
+    <div class="progress-wrap">
+        <div class="progress-meta">
+            <span id="progressLabel">0 of 42 runs done</span>
+            <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+    </div>
+</header>
+
+<main id="app"></main>
+
+<div class="overlay" id="overlay">
+    <div class="modal">
+        <div class="modal-head">
+            <h3 id="modalTitle">Log Run</h3>
+            <p id="modalSub"></p>
+        </div>
+        <div class="field">
+            <label for="fDate">Date completed</label>
+            <input type="date" id="fDate">
+        </div>
+        <div class="field">
+            <label for="fDist">Actual distance (km)</label>
+            <input type="number" id="fDist" step="0.1" min="0.1" placeholder="e.g. 5.2">
+        </div>
+        <div class="field">
+            <label for="fPace">Pace</label>
+            <input type="text" id="fPace" placeholder="e.g. 6:30">
+            <p class="hint">min:sec per kilometre</p>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" id="btnCancel">Cancel</button>
+            <button class="btn-save"   id="btnSave">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const SCHEDULE = [
+    { week:1,  label:null,        runs:[{id:'w1r1',type:'Easy',planned:4},{id:'w1r2',type:'Pace',planned:5},{id:'w1r3',type:'Long Run',planned:6}] },
+    { week:2,  label:null,        runs:[{id:'w2r1',type:'Easy',planned:4},{id:'w2r2',type:'Pace',planned:5},{id:'w2r3',type:'Long Run',planned:7}] },
+    { week:3,  label:null,        runs:[{id:'w3r1',type:'Easy',planned:5},{id:'w3r2',type:'Pace',planned:5},{id:'w3r3',type:'Long Run',planned:8}] },
+    { week:4,  label:'Recovery',  runs:[{id:'w4r1',type:'Easy',planned:4},{id:'w4r2',type:'Pace',planned:4},{id:'w4r3',type:'Long Run',planned:6,note:'Recovery'}] },
+    { week:5,  label:null,        runs:[{id:'w5r1',type:'Easy',planned:5},{id:'w5r2',type:'Pace',planned:6},{id:'w5r3',type:'Long Run',planned:10}] },
+    { week:6,  label:null,        runs:[{id:'w6r1',type:'Easy',planned:5},{id:'w6r2',type:'Pace',planned:6},{id:'w6r3',type:'Long Run',planned:12}] },
+    { week:7,  label:'Recovery',  runs:[{id:'w7r1',type:'Easy',planned:4},{id:'w7r2',type:'Pace',planned:5},{id:'w7r3',type:'Long Run',planned:8,note:'Recovery'}] },
+    { week:8,  label:null,        runs:[{id:'w8r1',type:'Easy',planned:6},{id:'w8r2',type:'Pace',planned:6},{id:'w8r3',type:'Long Run',planned:14}] },
+    { week:9,  label:null,        runs:[{id:'w9r1',type:'Easy',planned:6},{id:'w9r2',type:'Pace',planned:7},{id:'w9r3',type:'Long Run',planned:15}] },
+    { week:10, label:'Recovery',  runs:[{id:'w10r1',type:'Easy',planned:5},{id:'w10r2',type:'Pace',planned:5},{id:'w10r3',type:'Long Run',planned:10,note:'Recovery'}] },
+    { week:11, label:null,        runs:[{id:'w11r1',type:'Easy',planned:6},{id:'w11r2',type:'Pace',planned:7},{id:'w11r3',type:'Long Run',planned:17}] },
+    { week:12, label:null,        runs:[{id:'w12r1',type:'Easy',planned:6},{id:'w12r2',type:'Pace',planned:8},{id:'w12r3',type:'Long Run',planned:18}] },
+    { week:13, label:'Taper',     runs:[{id:'w13r1',type:'Easy',planned:5},{id:'w13r2',type:'Pace',planned:5},{id:'w13r3',type:'Long Run',planned:12,note:'Taper'}] },
+    { week:14, label:'Race Week', runs:[{id:'w14r1',type:'Easy',planned:4},{id:'w14r2',type:'Pace',planned:3},{id:'w14r3',type:'Race Day',planned:21.1,note:'Race Day!'}] },
+];
+
+const KEY = 'hm_tracker_v1';
+let db = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+let activeId = null;
+
+function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+function doneCount() { return Object.values(db).filter(r => r.done).length; }
+const TOTAL = SCHEDULE.reduce((s, w) => s + w.runs.length, 0);
+
+function updateProgress() {
+    const done = doneCount();
+    const pct  = Math.round(done / TOTAL * 100);
+    document.getElementById('progressFill').style.width  = pct + '%';
+    document.getElementById('progressLabel').textContent = `${done} of ${TOTAL} runs done`;
+    document.getElementById('progressPct').textContent   = pct + '%';
+}
+
+function fmtDate(s) {
+    if (!s) return '';
+    return new Date(s + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' });
+}
+
+const TYPE_CLASS = { Easy:'type-easy', Pace:'type-pace', 'Long Run':'type-long', 'Race Day':'type-race' };
+
+function render() {
+    document.getElementById('app').innerHTML = SCHEDULE.map(week => {
+        const dots = week.runs.map(r =>
+            `<div class="dot ${db[r.id]?.done ? 'done' : ''}"></div>`
+        ).join('');
+
+        let badge = '';
+        if (week.label) {
+            const cls = week.label === 'Recovery' ? 'badge-recovery'
+                      : week.label === 'Taper'    ? 'badge-taper'
+                      :                             'badge-race';
+            badge = `<span class="badge ${cls}">${week.label}</span>`;
+        }
+
+        const rows = week.runs.map(run => {
+            const rec    = db[run.id];
+            const isDone = !!rec?.done;
+            const distLabel = run.note
+                ? `${run.planned}km <span style="color:#94a3b8;font-weight:400;font-size:0.85em">(${run.note})</span>`
+                : `${run.planned}km`;
+
+            let logLine = '';
+            if (isDone) {
+                let chips = '';
+                if (rec.date) chips += `<span class="chip date">${fmtDate(rec.date)}</span>`;
+                if (rec.dist) chips += `<span class="chip">${rec.dist}km</span>`;
+                if (rec.pace) chips += `<span class="chip pace">${rec.pace}&thinsp;/km</span>`;
+                logLine = `<div class="run-log">${chips}</div>`;
+            }
+
+            const action = isDone
+                ? `<button class="edit-btn" onclick="openModal('${run.id}')">Edit</button>`
+                : `<button class="log-btn"  onclick="openModal('${run.id}')">Log Run</button>`;
+
+            return `
+            <div class="run-item ${isDone ? 'done-row' : ''}">
+                <div class="check-btn ${isDone ? 'done' : ''}" onclick="toggleDone('${run.id}')">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                        <path d="M2 6.5L5 9.5L11 3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="run-info">
+                    <div class="run-type ${TYPE_CLASS[run.type] || ''}">${run.type}</div>
+                    <div class="run-distance">${distLabel}</div>
+                    ${logLine}
+                </div>
+                ${action}
+            </div>`;
+        }).join('');
+
+        return `
+        <div class="week-card">
+            <div class="week-header">
+                <span class="week-title">Week ${week.week}</span>
+                <div class="week-right">
+                    <div class="week-dots">${dots}</div>
+                    ${badge}
+                </div>
+            </div>
+            ${rows}
+        </div>`;
+    }).join('');
+
+    updateProgress();
+}
+
+function findRun(runId) {
+    for (const w of SCHEDULE)
+        for (const r of w.runs)
+            if (r.id === runId) return { week: w.week, run: r };
+    return null;
+}
+
+function openModal(runId) {
+    activeId = runId;
+    const { week, run } = findRun(runId);
+    const rec    = db[runId];
+    const isEdit = !!rec?.done;
+
+    document.getElementById('modalTitle').textContent = isEdit ? 'Edit Run' : 'Log Run';
+    document.getElementById('modalSub').textContent   =
+        `Week ${week} · ${run.type} · ${run.planned}km planned`;
+
+    document.getElementById('fDate').value = rec?.date || new Date().toISOString().slice(0,10);
+    document.getElementById('fDist').value = rec?.dist ?? run.planned;
+    document.getElementById('fPace').value = rec?.pace || '';
+
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('fDate').focus();
+}
+
+function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+    activeId = null;
+}
+
+function toggleDone(runId) {
+    if (db[runId]?.done) {
+        if (!confirm('Remove this run log?')) return;
+        delete db[runId];
+        persist();
+        render();
+    } else {
+        openModal(runId);
+    }
+}
+
+document.getElementById('btnCancel').onclick = closeModal;
+document.getElementById('overlay').onclick = e => { if (e.target === e.currentTarget) closeModal(); };
+
+document.getElementById('btnSave').onclick = () => {
+    if (!activeId) return;
+    const date = document.getElementById('fDate').value;
+    const dist = parseFloat(document.getElementById('fDist').value);
+    const pace = document.getElementById('fPace').value.trim();
+
+    db[activeId] = {
+        done: true,
+        date: date || null,
+        dist: isNaN(dist) ? null : dist,
+        pace: pace || null,
+    };
+    persist();
+    closeModal();
+    render();
+};
+
+document.addEventListener('keydown', e => {
+    if (!activeId) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') document.getElementById('btnSave').click();
+});
+
+render();
+</script>
+</body>
+</html>
